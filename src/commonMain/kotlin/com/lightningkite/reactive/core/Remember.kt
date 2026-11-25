@@ -17,7 +17,7 @@ import kotlin.time.Duration
  * - `remember` is lazy: if it has no listeners, it will not calculate a value. Reading its state while it has none reports [ReactiveState.Companion.notActive].
  * - Listeners are only notified if the calculated value changes (i.e., if the new value is different from the previous value).
  *
- * @param coroutineContext The coroutine context for running the calculation (default: Dispatchers.Unconfined).
+ * @param coroutineContext The coroutine context for running the calculation (default: `Dispatchers.Main.immediate`, or `Dispatchers.Unconfined` where there is no main dispatcher).
  * @param useLastWhileLoading If true, uses the last known value while recalculating.
  * @param deactivationDelay If provided, the reactive context will be kept alive for that duration after all listeners have unsubscribed.
  * @param reentrancyLimit How many times [action] may trigger its own re-execution before the value
@@ -40,7 +40,7 @@ import kotlin.time.Duration
  * ```
  */
 public fun <T> remember(
-    coroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    coroutineContext: CoroutineContext = mainThreadOrUnconfined,
     useLastWhileLoading: Boolean = false,
     deactivationDelay: Duration? = null,
     reentrancyLimit: Int = 0,
@@ -61,7 +61,7 @@ public fun <T> remember(
  * - Listeners are only notified if the calculated value changes (i.e., if the new value is different from the previous value).
  *
  * @param T The type of value produced by the calculation.
- * @param coroutineContext The coroutine context in which the calculation runs. Defaults to [Dispatchers.Unconfined].
+ * @param coroutineContext The coroutine context in which the calculation runs. Defaults to `Dispatchers.Main.immediate`, or `Dispatchers.Unconfined` where there is no main dispatcher.
  * @param useLastWhileLoading If true, the last known value will be used while the calculation is loading or re-running.
  * @param deactivationDelay If provided, the reactive context will be kept alive for that duration after all listeners have unsubscribed.
  * @param reentrancyLimit How many times [action] may trigger its own re-execution before the value
@@ -75,7 +75,7 @@ public fun <T> remember(
  * cancellation exceptions, and any other exceptions are reported via [Reactive.reportException].
  */
 public class Remember<T>(
-    public val incomingCoroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    public val incomingCoroutineContext: CoroutineContext = mainThreadOrUnconfined,
     private val useLastWhileLoading: Boolean = false,
     private val deactivationDelay: Duration? = null,
     reentrancyLimit: Int = 0,

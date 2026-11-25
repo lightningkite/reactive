@@ -17,7 +17,7 @@ import kotlin.time.Duration
  * - `remember` is lazy: if it has no listeners, it will not calculate a value. Reading its state while it has none reports [ReactiveState.Companion.notActive].
  * - Listeners are only notified if the calculated value changes (i.e., if the new value is different from the previous value).
  *
- * @param coroutineContext The coroutine context for running the calculation (default: Dispatchers.Unconfined).
+ * @param coroutineContext The coroutine context for running the calculation (default: `Dispatchers.Main.immediate`, or `Dispatchers.Unconfined` where there is no main dispatcher).
  * @param useLastWhileLoading If true, uses the last known value while recalculating.
  * @param action The block to compute the value reactively.
  * @return A [Reactive] value that updates automatically.
@@ -39,7 +39,7 @@ import kotlin.time.Duration
  * @see [remember]
  */
 public fun <T> rememberSuspending(
-    coroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    coroutineContext: CoroutineContext = mainThreadOrUnconfined,
     useLastWhileLoading: Boolean = false,
     deactivationDelay: Duration? = null,
     action: suspend ReactiveCoroutineScope.() -> T,
@@ -60,7 +60,7 @@ public fun <T> rememberSuspending(
  * - Listeners are only notified if the calculated value changes (i.e., if the new value is different from the previous value).
  *
  * @param T The type of value produced by the calculation.
- * @param coroutineContext The coroutine context in which the calculation runs. Defaults to [Dispatchers.Unconfined].
+ * @param coroutineContext The coroutine context in which the calculation runs. Defaults to `Dispatchers.Main.immediate`, or `Dispatchers.Unconfined` where there is no main dispatcher.
  * @param useLastWhileLoading If true, the last known value will be used while the calculation is loading or re-running.
  * @param action The block of code to execute within the [ReactiveContextSuspending] to produce the value.
  *
@@ -73,7 +73,7 @@ public fun <T> rememberSuspending(
  * @see [Remember]
  */
 public class RememberSuspending<T>(
-    public val incomingCoroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    public val incomingCoroutineContext: CoroutineContext = mainThreadOrUnconfined,
     useLastWhileLoading: Boolean = false,
     private val deactivationDelay: Duration? = null,
     private val action: suspend ReactiveCoroutineScope.() -> T,

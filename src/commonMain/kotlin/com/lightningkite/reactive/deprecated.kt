@@ -10,6 +10,7 @@ import com.lightningkite.reactive.core.InternalReactiveWrapper
 import com.lightningkite.reactive.core.LateInitSignal
 import com.lightningkite.reactive.core.MutableReactive
 import com.lightningkite.reactive.core.MutableReactiveValue
+import com.lightningkite.reactive.core.mainThreadOrUnconfined
 import com.lightningkite.reactive.core.MutableRemember
 import com.lightningkite.reactive.core.MutableValue
 import com.lightningkite.reactive.core.MutableWithReactiveValue
@@ -26,7 +27,6 @@ import com.lightningkite.reactive.core.remember
 import com.lightningkite.reactive.core.toReactiveState
 import com.lightningkite.reactive.extensions.DebounceReactive
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 import kotlin.jvm.JvmName
 
@@ -98,7 +98,7 @@ public typealias BaseReadWrite<T> = BaseReactiveValue<T>
 public typealias LateInitProperty<T> = LateInitSignal<T>
 
 @Deprecated("Use remember", ReplaceWith("remember", "com.lightningkite.reactive.core"))
-public fun <T> shared(coroutineContext: CoroutineContext = Dispatchers.Unconfined, useLastWhileLoading: Boolean = false, action: ReactiveContext.() -> T): Reactive<T> =
+public fun <T> shared(coroutineContext: CoroutineContext = mainThreadOrUnconfined, useLastWhileLoading: Boolean = false, action: ReactiveContext.() -> T): Reactive<T> =
     remember(coroutineContext, useLastWhileLoading, null, action = action)
 
 @Deprecated("Use reactiveProcess", ReplaceWith("reactiveProcess", "com.lightningkite.reactive.core"))

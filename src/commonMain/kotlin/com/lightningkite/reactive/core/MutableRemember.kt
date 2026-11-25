@@ -1,7 +1,6 @@
 package com.lightningkite.reactive.core
 
 import com.lightningkite.reactive.context.ReactiveContext
-import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 
@@ -26,7 +25,7 @@ import kotlin.time.Duration
  * ```
  *
  * @param useLastWhileLoading If true, uses the last known value while recalculating.
- * @param coroutineContext The coroutine context for running the calculation (default: Dispatchers.Unconfined).
+ * @param coroutineContext The coroutine context for running the calculation (default: `Dispatchers.Main.immediate`, or `Dispatchers.Unconfined` where there is no main dispatcher).
  * @param initialValue The block to compute the initial value reactively.
  * @return A mutable reactive value that can be set or calculated automatically.
  *
@@ -34,7 +33,7 @@ import kotlin.time.Duration
  */
 public fun <T> mutableRemember(
     useLastWhileLoading: Boolean = false,
-    coroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    coroutineContext: CoroutineContext = mainThreadOrUnconfined,
     initialValue: ReactiveContext.() -> T
 ): ReactiveWithMutableValue<T> = MutableRemember(true, useLastWhileLoading, coroutineContext, null, initialValue)
 
@@ -60,7 +59,7 @@ public fun <T> mutableRemember(
 public class MutableRemember<T>(
     private val stopListeningWhenOverridden: Boolean = true,
     private val useLastWhileLoading: Boolean = false,
-    coroutineContext: CoroutineContext = Dispatchers.Unconfined,
+    coroutineContext: CoroutineContext = mainThreadOrUnconfined,
     deactivationDelay: Duration? = null,
     initialValue: ReactiveContext.() -> T
 ): ReactiveWithMutableValue<T>, BaseReactive<T>() {
