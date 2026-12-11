@@ -91,8 +91,9 @@ public class IssueNode(public val parent: IssueNode? = null) : ResourceUse {
         if (!connected || parent == null) return
         connected = false
         saveState = nodeIssue.state
-        nodeIssue.state = ReactiveState.notActive
+        // Claude: leave the parent first; while still a child, the not-ready state would spread to every ancestor's issues.
         parent.children.remove(this)
+        nodeIssue.state = ReactiveState.notActive
     }
 
     override fun beginUse(): Release {

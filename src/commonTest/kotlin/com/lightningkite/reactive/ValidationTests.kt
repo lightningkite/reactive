@@ -75,6 +75,23 @@ class ValidationTests {
         }
     }
 
+    @Test fun disconnectingAChildKeepsAncestorsReady() {
+        testContext {
+            val root = IssueNode(null)
+            val grandchild = root.child().child()
+            grandchild.report(Issue("Test"))
+
+            var notReady = 0
+            root.issues.addListener { if (!root.issues.state.ready) notReady++ }
+            assertEquals(1, root.issues.state.get().size)
+
+            grandchild.disconnect()
+
+            assertEquals(0, notReady)
+            assertEquals(0, root.issues.state.get().size)
+        }
+    }
+
     @Test fun issuesArePropagatedThroughLensing() {
         testContext {
             val root = Signal(Data()).validated()
