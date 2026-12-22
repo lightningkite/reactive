@@ -208,6 +208,45 @@ class MutableRememberTests {
         }
     }
 
+    @Test fun resetFollowsTheCalculationAgainWhenListenersReturned() {
+        val prop = Signal(0)
+        val test = MutableRemember(stopListeningWhenOverridden = false) { prop() }
+
+        testContext {
+            test.addListener { }()
+            test.value = 10
+            test.addListener { }
+
+            test.reset()
+            assertEquals(ReactiveState(0), test.state)
+
+            prop.value = 1
+            assertEquals(ReactiveState(1), test.state)
+        }
+    }
+
+    @Test fun valueSetWhileResettingIsKept() {
+        val test = MutableRemember(stopListeningWhenOverridden = false) { 0 }
+
+        test.value = 10
+        var heard = 0
+        test.addListener { if (heard++ == 0) test.value = 5 }
+        test.reset()
+
+        assertEquals(ReactiveState(5), test.state)
+    }
+
+    @Test fun resetDoesNotCalculateWithoutListeners() {
+        var hits = 0
+        val test = MutableRemember { hits++ }
+
+        test.value = 10
+        test.reset()
+
+        assertEquals(0, hits)
+        assertEquals(ReactiveState.notActive, test.state)
+    }
+
     @Test fun useLastWhileLoadingWorks() {
         val late = LateInitSignal<Int>()
         val test = MutableRemember(useLastWhileLoading = true) {

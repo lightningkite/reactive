@@ -109,7 +109,7 @@ public class MutableRemember<T>(
 
     /**
      * Restores automatic calculation and updates the value from dependencies.
-     * If the value was overridden, this resumes listening and updates the value.
+     * If the value was overridden, this resumes listening and updates the value, once there are listeners.
      *
      * Note:
      * - If this [MutableRemember] has not been manually set this method does nothing.
@@ -119,7 +119,10 @@ public class MutableRemember<T>(
     public fun reset() {
         if (overridden) {
             overridden = false
-            if (stopListeningWhenOverridden) startListening()
+            if (listenerCount > 0 && forget == null) {
+                startListening()
+                return
+            }
 
             val currentSharedState = remember.state
             if (!useLastWhileLoading || currentSharedState.ready) {

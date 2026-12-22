@@ -5,18 +5,21 @@ import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.reactive
 import com.lightningkite.reactive.core.Draft
 import com.lightningkite.reactive.core.MutableReactive
+import com.lightningkite.reactive.core.ReactiveState
 import com.lightningkite.reactive.core.Signal
 import com.lightningkite.reactive.extensions.interceptWrite
 import com.lightningkite.reactive.extensions.value
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class DraftTests {
     private val saved = Signal("a")
@@ -100,6 +103,27 @@ class DraftTests {
             assertEquals("a", draft.awaitOnce())
             publish.await()
             assertEquals("ab", draft.awaitOnce())
+        }
+    }
+
+    @Test fun cancellingTextTypedBeforeListeningShowsWhatWasSaved() {
+        val draft = Draft(saved)
+        draft.value = "ab"
+        testContext {
+            reactive { draft() }
+            draft.cancel()
+            assertEquals(ReactiveState("a"), draft.state)
+        }
+    }
+
+    @Test fun savingTextTypedBeforeListeningCanBeRepeated() = runTest {
+        val draft = Draft(saved)
+        draft.value = "ab"
+        testContext {
+            reactive { draft() }
+            assertEquals("ab", withTimeout(1.seconds) { draft.publish() })
+            assertEquals("ab", withTimeout(1.seconds) { draft.publish() })
+            assertEquals(ReactiveState("ab"), draft.state)
         }
     }
 }
