@@ -126,6 +126,7 @@ public suspend fun <T> Reactive<T>.await(): T {
                 if (listening) return@let awaitOnce()
                 return@let suspendCancellableCoroutine {
                     cont = it
+                    it.invokeOnCancellation { cont = null }
                 }
             }
         )

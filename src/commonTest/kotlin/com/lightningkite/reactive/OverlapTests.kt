@@ -2,6 +2,7 @@ package com.lightningkite.reactive
 
 import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.reactiveSuspending
+import com.lightningkite.reactive.context.state
 import com.lightningkite.reactive.core.LateInitSignal
 import com.lightningkite.reactive.core.RawReactive
 import com.lightningkite.reactive.core.ReactiveState
@@ -122,6 +123,21 @@ class OverlapTests {
         delay(1.seconds)
         assertEquals(ReactiveState(2), result.state)
         release()
+    }
+
+    @Test fun aRunThatOnlyLooksWhetherAValueIsReadyHearsOfItAfterOneThatWaitedForIt() = runTest {
+        val slow = LateInitSignal<Int>()
+        val wait = Signal(true)
+        val seen = mutableListOf<Boolean>()
+        testContext {
+            reactiveSuspending {
+                if (wait()) slow()
+                seen += slow.state { it.ready }
+            }
+            wait.value = false
+            slow.value = 5
+            assertEquals(listOf(false, true), seen)
+        }
     }
 
     @Test fun aRunReplacedWhileItStartsDoesNotGoBackToLoading() = runTest {
