@@ -2,18 +2,21 @@ package com.lightningkite.reactive.extensions
 
 import kotlin.math.abs
 import kotlin.math.pow
-import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 
 public fun Double.toStringNoExponential(): String {
-    // The sign is added last: toLong() loses it between -1 and 0, and rem() would put it in the decimals.
+    require(isFinite()) { "Only finite numbers can be written as digits, not $this" }
+    // The sign is added last: -0.5 has none in its whole part.
     val magnitude = abs(this)
-    val preDecimal = magnitude.toLong().toString()
-    val availableDigits = 10 - preDecimal.length
-    val postDecimal = magnitude.rem(1).times(10.0.pow(availableDigits)).roundToInt()
-    val unsigned =
-        if (postDecimal == 0) preDecimal
-        else preDecimal + "." + postDecimal.toString().padStart(availableDigits, '0').trimEnd('0')
+    val decimals = (10 - magnitude.toLong().toString().length).coerceAtLeast(0)
+    val scaled = magnitude * 10.0.pow(decimals)
+    // On iOS, roundToLong() changes odd whole numbers above 2^52.
+    val rounded = if (scaled.rem(1) == 0.0) scaled.toLong() else scaled.roundToLong()
+    val digits = rounded.toString().padStart(decimals + 1, '0')
+    val whole = digits.dropLast(decimals)
+    val fraction = digits.takeLast(decimals).trimEnd('0')
+    val unsigned = if (fraction.isEmpty()) whole else "$whole.$fraction"
     return if (this < 0 && unsigned != "0") "-$unsigned" else unsigned
 }
 

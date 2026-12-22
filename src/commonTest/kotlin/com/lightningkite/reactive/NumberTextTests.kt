@@ -17,6 +17,7 @@ import com.lightningkite.reactive.lensing.validation.validated
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class NumberTextTests {
     @Test fun readsNegativeNumbers() {
@@ -52,6 +53,26 @@ class NumberTextTests {
         assertEquals("1,234.56", 1234.56.commaString())
         assertEquals("123,456", 123456.commaString())
         assertEquals("0", 0.0.commaString())
+    }
+
+    @Test fun roundingCarriesIntoTheWholePart() {
+        assertEquals("435", 434.99999999999994.toStringNoExponential())
+        assertEquals("-435", (-434.99999999999994).toStringNoExponential())
+        assertEquals("1", 0.99999999999.toStringNoExponential())
+        assertEquals("10", 9.99999999999.toStringNoExponential())
+        assertEquals("123,456,790", 123456789.96.commaString())
+        assertEquals("1,234,567,891", 1234567890.6.commaString())
+
+        assertEquals("0.05", 0.05.toStringNoExponential())
+        assertEquals("123456789.5", 123456789.5.toStringNoExponential())
+        assertEquals("112348224342", 112348224342.0.toStringNoExponential())
+        assertEquals("4503599627370497", 4503599627370497.0.toStringNoExponential())
+    }
+
+    @Test fun refusesWhatIsNotANumber() {
+        for (value in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException> { value.toStringNoExponential() }
+        }
     }
 
     @Test fun writesNegativeNumbersThatReadBack() = runTest {
