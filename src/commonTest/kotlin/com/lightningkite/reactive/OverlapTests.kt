@@ -5,10 +5,15 @@ import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.reactiveSuspending
 import com.lightningkite.reactive.core.LateInitSignal
 import com.lightningkite.reactive.core.Signal
+import com.lightningkite.reactive.core.rememberSuspending
 import com.lightningkite.reactive.extensions.interceptWrite
 import com.lightningkite.reactive.extensions.value
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
@@ -39,6 +44,40 @@ class OverlapTests {
         slow.value = 5
         delay(1.seconds)
         assertEquals(listOf(2 to 5), seen)
+    }
+
+    @Test fun aSupersededRunDoesNotReplaceTheNewerResult() = runTest {
+        val id = Signal(1)
+        val result = rememberSuspending(StandardTestDispatcher(testScheduler)) {
+            val current = id()
+            withContext(NonCancellable) { delay(if (current == 1) 500.milliseconds else 100.milliseconds) }
+            current
+        }
+        val release = result.addListener { }
+        delay(50.milliseconds)
+        id.value = 2
+        delay(1.seconds)
+        assertEquals(2, result.state.getOrNull())
+        release()
+    }
+
+    @Test fun aSupersededRunThatSwallowsItsCancellationDoesNotReplaceTheNewerResult() = runTest {
+        val id = Signal(1)
+        val result = rememberSuspending(StandardTestDispatcher(testScheduler)) {
+            val current = id()
+            if (current == 1) try {
+                delay(500.milliseconds)
+            } catch (e: CancellationException) {
+                return@rememberSuspending -1
+            }
+            current
+        }
+        val release = result.addListener { }
+        delay(50.milliseconds)
+        id.value = 2
+        delay(1.seconds)
+        assertEquals(2, result.state.getOrNull())
+        release()
     }
 
     @Test fun aRunThatChangesWhatItWaitedForRunsAgain() = runTest {

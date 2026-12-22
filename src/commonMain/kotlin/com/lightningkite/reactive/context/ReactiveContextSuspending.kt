@@ -169,6 +169,7 @@ public class ReactiveContextSuspending<T>(
         // Cancel previous job and create fresh one
         job.cancel()
         job = Job()
+        val run = job
 
         dependencyBlockStart() // Begin tracking dependencies
 
@@ -177,10 +178,12 @@ public class ReactiveContextSuspending<T>(
             val job = calculationContext.launchWithStart {
                 try {
                     val result = reactiveState { this@ReactiveContextSuspending.action() }
+                    done = true
+                    // A run that outlived its cancellation must not replace the result of the one that replaced it
+                    if (active && job !== run) return@launchWithStart
                     // Update state unless useLastWhileLoading is true and result isn't ready
                     if (active && (!useLastWhileLoading || result.ready)) reportTo.state = result
                     dependencyBlockEnd() // Clean up dependencies not used in this run
-                    done = true
                 } finally {
                     // The calculation got itself cancelled, then went on to read or launch more
                     if (!active) cancel()
