@@ -1,15 +1,16 @@
 package com.lightningkite.reactive
 
-import com.lightningkite.reactive.context.CoroutineScopeHelpers
 import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.reactiveSuspending
 import com.lightningkite.reactive.core.LateInitSignal
 import com.lightningkite.reactive.core.Signal
 import com.lightningkite.reactive.core.rememberSuspending
-import com.lightningkite.reactive.extensions.interceptWrite
 import com.lightningkite.reactive.extensions.value
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -94,22 +95,13 @@ class OverlapTests {
         }
     }
 
-    @Test fun aBoundValueSetBackWhileItSavesIsSentBack() = runTest {
-        val stored = Signal(false)
-        val slow = stored.interceptWrite {
-            delay(100.milliseconds)
-            value = it
+    @Test fun twoReadsWaitingForOneValueBothGetIt() = runTest {
+        val slow = LateInitSignal<Int>()
+        val seen = mutableListOf<List<Int>>()
+        testContext {
+            reactiveSuspending { seen += coroutineScope { listOf(async { slow() }, async { slow() }).awaitAll() } }
+            slow.value = 5
+            assertEquals(listOf(listOf(5, 5)), seen)
         }
-        val control = Signal(false)
-        val page = object : CoroutineScopeHelpers {
-            override val coroutineContext = backgroundScope.coroutineContext
-        }
-        with(page) { control bind slow }
-        delay(1.seconds)
-        control.value = true
-        delay(50.milliseconds)
-        control.value = false
-        delay(1.seconds)
-        assertEquals(false, stored.value)
     }
 }

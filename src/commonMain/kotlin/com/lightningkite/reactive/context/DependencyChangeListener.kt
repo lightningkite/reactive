@@ -96,19 +96,15 @@ public suspend fun <T> ReactiveValue<T>.await(): T {
 
 public suspend fun <T> Reactive<T>.await(): T {
     return currentCoroutineContext()[DependencyChangeListener.Key]?.let {
-        var cont: CancellableContinuation<T>? = null
-        // Null when the run that waited here was cancelled for a newer one. The newer one waits without a listener of
-        // its own, so it is run again instead. Taken before resuming, as the run may change this very value.
-        fun takeWaiting() = cont?.takeIf { it.isActive }.also { cont = null }
-        if (it.existingDependency(this) == null) {
+        var cont: Continuation<T>? = null
+        // Taken before resuming, as what resumes may change this very value.
+        fun takeWaiting() = cont.also { cont = null }
+        val listening = it.existingDependency(this) != null
+        if (!listening) {
             it.registerDependency(this, addListener {
                 state.handle(
-                    success = { r ->
-                        takeWaiting()?.resume(r) ?: it.onDependencyChange()
-                    },
-                    exception = { r ->
-                        takeWaiting()?.resumeWithException(r) ?: it.onDependencyChange()
-                    },
+                    success = { r -> takeWaiting()?.resume(r) ?: it.onDependencyChange() },
+                    exception = { r -> takeWaiting()?.resumeWithException(r) ?: it.onDependencyChange() },
                     notReady = {
                         if(cont == null) it.onDependencyNotReady()
                     }
@@ -120,6 +116,8 @@ public suspend fun <T> Reactive<T>.await(): T {
             success = { return@let it },
             exception = { throw it },
             notReady = {
+                // The listener belongs to an earlier read, maybe of a cancelled run, and resumes only that one.
+                if (listening) return@let awaitOnce()
                 return@let suspendCancellableCoroutine {
                     cont = it
                 }
