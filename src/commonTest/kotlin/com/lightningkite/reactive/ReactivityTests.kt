@@ -1038,6 +1038,56 @@ class ReactivityTests {
         assertEquals(2, r.awaitOnce(), "awaitOnce must recalculate rather than report a stale value")
         assertEquals(0, source.listenerCount)
     }
+
+    @Test
+    fun nestedContextCancelledByItsOwnDependencyStaysCancelled() {
+        testContext {
+            val shared = Signal(0)
+            var innerRuns = 0
+            reactive {
+                shared()
+                reactive {
+                    shared()
+                    innerRuns++
+                }
+            }
+
+            // The outer context hears each change first and replaces the inner one, whose listener
+            // is still due to be called for that same change.
+            repeat(5) {
+                innerRuns = 0
+                shared.value++
+                assertEquals(1, innerRuns, "only the replacement should run")
+                assertEquals(2, shared.listenerCount, "the replaced context should not listen again")
+            }
+        }
+    }
+
+    @Test
+    fun contextCancelledWhileCalculatingKeepsNoDependencies() {
+        testContext {
+            val showInner = Signal(true)
+            val hide = Signal(false)
+            val readAfterCancel = Signal(0)
+            val readByNested = Signal(0)
+            reactive {
+                if (showInner()) reactive {
+                    if (hide()) {
+                        showInner.value = false
+                        readAfterCancel()
+                        reactive { readByNested() }
+                    }
+                }
+            }
+
+            hide.value = true
+
+            assertEquals(1, showInner.listenerCount)
+            assertEquals(0, hide.listenerCount)
+            assertEquals(0, readAfterCancel.listenerCount)
+            assertEquals(0, readByNested.listenerCount)
+        }
+    }
 }
 
 class VirtualDelay<T>(val action: () -> T) {

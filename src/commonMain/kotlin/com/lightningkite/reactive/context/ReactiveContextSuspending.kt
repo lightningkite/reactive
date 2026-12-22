@@ -175,18 +175,23 @@ public class ReactiveContextSuspending<T>(
         lastLoopJob = this.let { calculationContext ->
             var done = false
             val job = calculationContext.launchWithStart {
-                val result = reactiveState { this@ReactiveContextSuspending.action() }
-                // Update state unless useLastWhileLoading is true and result isn't ready
-                if (!useLastWhileLoading || result.ready) reportTo.state = result
-                dependencyBlockEnd() // Clean up dependencies not used in this run
-                done = true
+                try {
+                    val result = reactiveState { this@ReactiveContextSuspending.action() }
+                    // Update state unless useLastWhileLoading is true and result isn't ready
+                    if (active && (!useLastWhileLoading || result.ready)) reportTo.state = result
+                    dependencyBlockEnd() // Clean up dependencies not used in this run
+                    done = true
+                } finally {
+                    // The calculation got itself cancelled, then went on to read or launch more
+                    if (!active) cancel()
+                }
             }
 
             // Check if calculation completed synchronously
             if (done) return@let null
             else {
                 // Calculation is running asynchronously - set loading state if configured
-                if (!useLastWhileLoading) reportTo.state = ReactiveState.notReady
+                if (active && !useLastWhileLoading) reportTo.state = ReactiveState.notReady
                 return@let job
             }
         }
@@ -194,10 +199,11 @@ public class ReactiveContextSuspending<T>(
 
     /**
      * Called by the dependency tracker when a dependency changes.
-     * Triggers a recalculation with [startCalculation].
+     * Triggers a recalculation with [startCalculation], unless this context has been cancelled: a
+     * listenable that is part-way through notifying still calls the listeners removed since it began.
      */
     override fun onDependencyChange() {
-        startCalculation()
+        if (active) startCalculation()
     }
 
     /**
@@ -205,6 +211,7 @@ public class ReactiveContextSuspending<T>(
      * If [useLastWhileLoading] is false, immediately updates state to notReady.
      */
     override fun onDependencyNotReady() {
+        if (!active) return
         if (!useLastWhileLoading) reportTo.state = ReactiveState.notReady
     }
 

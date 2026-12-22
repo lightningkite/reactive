@@ -209,4 +209,21 @@ class RememberTests {
             }
         }
     }
+
+    @Test
+    fun rememberDroppedByItsOwnCalculationReportsNotActive() {
+        testContext {
+            val useIt = Signal(true)
+            val drop = Signal(false)
+            val remembered = remember {
+                if (drop()) useIt.value = false
+                1
+            }
+            reactive { if (useIt()) remembered() }
+
+            drop.value = true
+
+            assertEquals(ReactiveState.notActive, remembered.state)
+        }
+    }
 }

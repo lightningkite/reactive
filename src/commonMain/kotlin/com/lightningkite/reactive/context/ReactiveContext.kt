@@ -171,8 +171,11 @@ public class TypedReactiveContext<T>(
         private set
 
     /**
-     * Reference to [startCalculation] used as a listener callback.
-     * Dependencies invoke this when they change to trigger recalculation.
+     * The listener callback that dependencies invoke when they change, to trigger recalculation.
+     *
+     * Does nothing before [startCalculation] or after [cancel]. A listenable that is part-way through notifying
+     * still calls the listeners removed since it began, and restarting here would leave a cancelled
+     * context running for good.
      *
      * Invariant: a dependency registered *during* a run must not use this to deliver its initial
      * value. It must hand that value to the run that registered it instead - see how the `async`,
@@ -180,7 +183,7 @@ public class TypedReactiveContext<T>(
      * arrives through this path while the calculation is still running is indistinguishable from
      * the calculation triggering itself, and so spends [reentrancyLimit].
      */
-    public val rerun: () -> Unit = ::startCalculation
+    public val rerun: () -> Unit = { if (active) startCalculation() }
 
     /**
      * The current job for this calculation run.
@@ -266,10 +269,12 @@ public class TypedReactiveContext<T>(
                     val state = reactiveState { action(this@TypedReactiveContext) }
 
                     // Update state unless useLastWhileLoading is true and result isn't ready
-                    if (!useLastWhileLoading || state.ready) reportTo.state = state
+                    if (active && (!useLastWhileLoading || state.ready)) reportTo.state = state
                 } finally {
                     dependencyBlockEnd() // Clean up dependencies not used in this run
                     calculating = false
+                    // The calculation got itself cancelled, then went on to read or launch more
+                    if (!active) cancel()
                 }
                 // The calculation re-triggered itself, so this run's coroutines are stale for the
                 // same reason any other superseded run's are.
@@ -299,10 +304,10 @@ public class TypedReactiveContext<T>(
 
     /**
      * Called by the dependency tracker when a dependency changes.
-     * Triggers a recalculation with [startCalculation].
+     * Triggers a recalculation with [rerun].
      */
     override fun onDependencyChange() {
-        startCalculation()
+        rerun()
     }
 
     /**
@@ -310,6 +315,7 @@ public class TypedReactiveContext<T>(
      * If [useLastWhileLoading] is false or current state is already ready, updates state to notReady.
      */
     override fun onDependencyNotReady() {
+        if (!active) return
         if (!useLastWhileLoading || state.ready) reportTo.state = ReactiveState.notReady
     }
 
