@@ -172,6 +172,16 @@ class OverlapTests {
         }
     }
 
+    @Test fun aContextLookingAtAnErrorHearsOfItGoingAway() = runTest {
+        val source = RawReactive<Int>(ReactiveState.exception(IllegalStateException("down")))
+        val seen = mutableListOf<Int>()
+        testContext {
+            reactive { if (source.state { it.exception } == null) seen += source() }
+            source.state = ReactiveState(2)
+            assertEquals(listOf(2), seen)
+        }
+    }
+
     @Test fun aValueLookedAtInTwoWaysRerunsAContext() = runTest {
         val source = Signal(1)
         val seen = mutableListOf<Boolean>()

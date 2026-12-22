@@ -485,12 +485,11 @@ public class TypedReactiveContext<T>(
         val key = this to get
         if (existingDependency(key) == null) {
             registerDependency(key, addListener {
-                state.let(get)
-                    .takeUnless { it == current }
-                    ?.let {
-                        current = it
-                        rerun()
-                    }
+                val newVal = state.let(get)
+                if (newVal != current) {
+                    current = newVal
+                    rerun()
+                }
             })
             // Repull in case of activation: a lazy source calculates inside addListener, before
             // our listener is in place, so the value read above can predate that calculation.
