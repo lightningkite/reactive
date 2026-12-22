@@ -194,7 +194,7 @@ public class ReactiveContextSuspending<T>(
             if (done) return@let null
             else {
                 // Calculation is running asynchronously - set loading state if configured
-                if (active && !useLastWhileLoading) reportTo.state = ReactiveState.notReady
+                if (active && this.job === run && !useLastWhileLoading) reportTo.state = ReactiveState.notReady
                 return@let job
             }
         }

@@ -7,6 +7,7 @@ import com.lightningkite.reactive.core.Signal
 import com.lightningkite.reactive.core.rememberSuspending
 import com.lightningkite.reactive.extensions.value
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -103,5 +104,20 @@ class OverlapTests {
             slow.value = 5
             assertEquals(listOf(listOf(5, 5)), seen)
         }
+    }
+
+    @Test fun aRunReplacedWhileItStartsDoesNotGoBackToLoading() = runTest {
+        val count = Signal(1)
+        val result = rememberSuspending(Dispatchers.Unconfined) {
+            val current = count()
+            if (current < 3) {
+                count.value = current + 1
+                delay(1.milliseconds)
+            }
+            current
+        }
+        val release = result.addListener { }
+        assertEquals(3, result.state.getOrNull())
+        release()
     }
 }
