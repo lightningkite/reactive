@@ -10,13 +10,18 @@ import com.lightningkite.reactive.core.ReactiveState
 import com.lightningkite.reactive.core.ReactiveWithMutableValue
 import com.lightningkite.reactive.core.Signal
 import com.lightningkite.reactive.extensions.value
+import com.lightningkite.reactive.lensing.lensByElementAssumingSetNeverManipulates
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class LifecycleTests {
     private fun startsOverWhenListenedToAgain(source: LateInitSignal<String>, remembered: ReactiveWithMutableValue<String>) {
@@ -71,5 +76,22 @@ class LifecycleTests {
         val awaited = async(start = CoroutineStart.UNDISPATCHED) { draft.awaitOnce() }
         source.value = "second"
         assertEquals("second", awaited.await())
+    }
+
+    @Test fun elementScopesEndWithTheLastListener() {
+        val jobs = ArrayList<Job>()
+        val elements = Signal(listOf("a")).lensByElementAssumingSetNeverManipulates { element ->
+            jobs += launch(Dispatchers.Unconfined) { awaitCancellation() }
+            element
+        }
+
+        val release = elements.addListener { }
+        assertTrue(jobs.last().isActive)
+        release()
+        assertTrue(jobs.none { it.isActive })
+
+        val releaseAgain = elements.addListener { }
+        assertTrue(jobs.last().isActive)
+        releaseAgain()
     }
 }

@@ -63,6 +63,7 @@ private class LensByElementAssumingSetNeverManipulates<E, W>(
         super.deactivate()
         myListen?.invoke()
         myListen = null
+        old?.cancel()
     }
 
     override val state: ReactiveState<List<W>>
