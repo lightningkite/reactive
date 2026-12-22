@@ -15,6 +15,9 @@ public abstract class DependencyChangeListener : DependencyTracker(), CoroutineC
 
     public abstract fun onDependencyChange()
     public open fun onDependencyNotReady(): Unit = onDependencyChange()
+
+    /** What went back to loading since the run started, whether or not this run read it. */
+    internal val loadingAgain: ArrayList<Any> = ArrayList()
 }
 
 private fun <T> Continuation<T>.resumeState(state: ReactiveState<T>) {
@@ -106,7 +109,10 @@ public suspend fun <T> Reactive<T>.await(): T {
                     success = { r -> takeWaiting()?.resume(r) ?: it.onDependencyChange() },
                     exception = { r -> takeWaiting()?.resumeWithException(r) ?: it.onDependencyChange() },
                     notReady = {
-                        if(cont == null) it.onDependencyNotReady()
+                        if(cont == null) {
+                            it.loadingAgain += this
+                            it.onDependencyNotReady()
+                        }
                     }
                 )
             })

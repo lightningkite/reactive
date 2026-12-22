@@ -3,6 +3,8 @@ package com.lightningkite.reactive
 import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.reactiveSuspending
 import com.lightningkite.reactive.core.LateInitSignal
+import com.lightningkite.reactive.core.RawReactive
+import com.lightningkite.reactive.core.ReactiveState
 import com.lightningkite.reactive.core.Signal
 import com.lightningkite.reactive.core.rememberSuspending
 import com.lightningkite.reactive.extensions.value
@@ -104,6 +106,22 @@ class OverlapTests {
             slow.value = 5
             assertEquals(listOf(listOf(5, 5)), seen)
         }
+    }
+
+    @Test fun aRunWhoseValueGoesBackToLoadingDoesNotShowAResult() = runTest {
+        val source = RawReactive(ReactiveState(1))
+        val result = rememberSuspending(StandardTestDispatcher(testScheduler)) {
+            source().also { delay(100.milliseconds) }
+        }
+        val release = result.addListener { }
+        delay(50.milliseconds)
+        source.state = ReactiveState.notReady
+        delay(1.seconds)
+        assertEquals(ReactiveState.notReady, result.state)
+        source.state = ReactiveState(2)
+        delay(1.seconds)
+        assertEquals(ReactiveState(2), result.state)
+        release()
     }
 
     @Test fun aRunReplacedWhileItStartsDoesNotGoBackToLoading() = runTest {
