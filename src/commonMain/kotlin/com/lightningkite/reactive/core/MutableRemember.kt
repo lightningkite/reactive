@@ -96,7 +96,7 @@ public class MutableRemember<T>(
     override fun deactivate() {
         if (forget == null) return
         stopListening()
-        if (!overridden && !useLastWhileLoading) state = ReactiveState.notReady
+        if (!overridden) state = ReactiveState.notReady
     }
 
     override fun valueSet(value: T) {
