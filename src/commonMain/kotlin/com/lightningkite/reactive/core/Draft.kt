@@ -2,6 +2,8 @@ package com.lightningkite.reactive.core
 
 import com.lightningkite.reactive.context.ReactiveContext
 import com.lightningkite.reactive.context.awaitOnce
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * A mutable reactive value that supports draft editing and publishing. Essentially,
@@ -33,7 +35,9 @@ public interface Draft<T> : ReactiveWithMutableValue<T> {
     public val published: MutableReactive<T>
 
     /**
-     * Saves all changes made to this [Draft] to the published [MutableReactive]
+     * Saves all changes made to this [Draft] to the published [MutableReactive], and returns what was saved.
+     *
+     * Changes made while it saves stay in the draft, to be saved by the next call.
      * */
     public suspend fun publish(): T
 
@@ -54,12 +58,15 @@ private class BaseDraft<T> private constructor(
 ): Draft<T>, ReactiveWithMutableValue<T> by buffer {
     constructor(published: MutableReactive<T>) : this(published, MutableRemember(stopListeningWhenOverridden = false) { published() })
 
+    private val publishing = Mutex()
+
     override val changesMade = remember { buffer() != published() }
 
-    override suspend fun publish(): T {
-        published.set(buffer.awaitOnce())
-        buffer.reset()
-        return awaitOnce()
+    override suspend fun publish(): T = publishing.withLock {
+        val saving = buffer.awaitOnce()
+        published.set(saving)
+        if (buffer.state == ReactiveState(saving)) buffer.reset()
+        published.awaitOnce()
     }
     override fun cancel() { buffer.reset() }
 }
