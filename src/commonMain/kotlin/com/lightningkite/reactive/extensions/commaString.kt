@@ -1,28 +1,29 @@
 package com.lightningkite.reactive.extensions
 
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
 
 public fun Double.toStringNoExponential(): String {
-    val preDecimal = toLong().toString()
-    val r = rem(1)
-    if (r == 0.0) return preDecimal
+    // The sign is added last: toLong() loses it between -1 and 0, and rem() would put it in the decimals.
+    val magnitude = abs(this)
+    val preDecimal = magnitude.toLong().toString()
     val availableDigits = 10 - preDecimal.length
-    val postDecimal = r.times(10.0.pow(availableDigits)).roundToInt()
-    if (postDecimal == 0) return preDecimal
-    else return preDecimal + "." + postDecimal.toString().padStart(availableDigits, '0').trimEnd('0')
+    val postDecimal = magnitude.rem(1).times(10.0.pow(availableDigits)).roundToInt()
+    val unsigned =
+        if (postDecimal == 0) preDecimal
+        else preDecimal + "." + postDecimal.toString().padStart(availableDigits, '0').trimEnd('0')
+    return if (this < 0 && unsigned != "0") "-$unsigned" else unsigned
 }
 
-public fun Double.commaString(): String {
-    val clean = this.toStringNoExponential().filter { it.isDigit() || it in setOf('.', '-') }
-    val preDecimal = clean.substringBefore('.').reversed().chunked(3) { it.reversed() }.reversed().joinToString(",")
-    val postDecimal = clean.substringAfter('.', "")
-    return if (clean.contains('.')) "$preDecimal.$postDecimal" else preDecimal
+private fun String.groupThousands(): String {
+    val sign = if (startsWith('-')) "-" else ""
+    val whole = removePrefix("-").substringBefore('.')
+    val decimals = removePrefix("-").removePrefix(whole)
+    return sign + whole.reversed().chunked(3).joinToString(",").reversed() + decimals
 }
-public fun Int.commaString(): String {
-    return toString().substringBefore('.').reversed().chunked(3) { it.reversed() }.reversed().joinToString(",")
-}
-public fun Long.commaString(): String {
-    return toString().substringBefore('.').reversed().chunked(3) { it.reversed() }.reversed().joinToString(",")
-}
+
+public fun Double.commaString(): String = toStringNoExponential().groupThousands()
+public fun Int.commaString(): String = toString().groupThousands()
+public fun Long.commaString(): String = toString().groupThousands()

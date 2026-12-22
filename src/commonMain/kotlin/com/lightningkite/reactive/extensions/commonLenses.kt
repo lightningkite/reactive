@@ -35,23 +35,30 @@ public infix fun <T> MutableReactive<List<T>>.contains(value: T): MutableReactiv
     modify = { items, bool -> if (bool) items + value else items - value }
 )
 
+private fun String.numberText(): String = filter { it.isDigit() || it == '-' || it == '.' }
+
+// Adding zero turns the -0.0 of a half-typed "-0" into 0.0.  The two are not equal once boxed, so a source holding
+// whole numbers would answer with a different value and replace what is being typed.
+private fun String.numberTextToDouble(): Double? = numberText().toDoubleOrNull()?.plus(0.0)
+private fun String.numberTextToFloat(): Float? = numberText().toFloatOrNull()?.plus(0f)
+
 @JvmName("writableStringAsDouble")
-public fun MutableReactive<String>.asDouble(): MutableReactive<Double?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toDoubleOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactive<String>.asDouble(): MutableReactive<Double?> = lens(get = { it.numberTextToDouble() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsFloat")
-public fun MutableReactive<String>.asFloat(): MutableReactive<Float?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toFloatOrNull() }, set = { it?.toDouble()?.commaString() ?: "" })
+public fun MutableReactive<String>.asFloat(): MutableReactive<Float?> = lens(get = { it.numberTextToFloat() }, set = { it?.toDouble()?.commaString() ?: "" })
 
 @JvmName("writableStringAsByte")
-public fun MutableReactive<String>.asByte(): MutableReactive<Byte?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableReactive<String>.asByte(): MutableReactive<Byte?> = lens(get = { it.numberText().toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsShort")
-public fun MutableReactive<String>.asShort(): MutableReactive<Short?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableReactive<String>.asShort(): MutableReactive<Short?> = lens(get = { it.numberText().toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsInt")
-public fun MutableReactive<String>.asInt(): MutableReactive<Int?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toIntOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactive<String>.asInt(): MutableReactive<Int?> = lens(get = { it.numberText().toIntOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsLong")
-public fun MutableReactive<String>.asLong(): MutableReactive<Long?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toLongOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactive<String>.asLong(): MutableReactive<Long?> = lens(get = { it.numberText().toLongOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteHex")
 public fun MutableReactive<String>.asByteHex(): MutableReactive<Byte?> = lens(get = { it.toByteOrNull(16) }, set = { it?.toString(16) ?: "" })
@@ -88,22 +95,22 @@ public fun MutableReactive<Double>.nullToZero(): MutableReactive<Double?> =
     }
 
 @JvmName("writableStringAsDouble")
-public fun MutableReactiveValue<String>.asDouble(): MutableReactiveValue<Double?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toDoubleOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asDouble(): MutableReactiveValue<Double?> = lens(get = { it.numberTextToDouble() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsFloat")
-public fun MutableReactiveValue<String>.asFloat(): MutableReactiveValue<Float?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toFloatOrNull() }, set = { it?.toDouble()?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asFloat(): MutableReactiveValue<Float?> = lens(get = { it.numberTextToFloat() }, set = { it?.toDouble()?.commaString() ?: "" })
 
 @JvmName("writableStringAsByte")
-public fun MutableReactiveValue<String>.asByte(): MutableReactiveValue<Byte?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asByte(): MutableReactiveValue<Byte?> = lens(get = { it.numberText().toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsShort")
-public fun MutableReactiveValue<String>.asShort(): MutableReactiveValue<Short?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asShort(): MutableReactiveValue<Short?> = lens(get = { it.numberText().toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsInt")
-public fun MutableReactiveValue<String>.asInt(): MutableReactiveValue<Int?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toIntOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asInt(): MutableReactiveValue<Int?> = lens(get = { it.numberText().toIntOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsLong")
-public fun MutableReactiveValue<String>.asLong(): MutableReactiveValue<Long?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toLongOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableReactiveValue<String>.asLong(): MutableReactiveValue<Long?> = lens(get = { it.numberText().toLongOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteHex")
 public fun MutableReactiveValue<String>.asByteHex(): MutableReactiveValue<Byte?> = lens(get = { it.toByteOrNull(16) }, set = { it?.toString(16) ?: "" })
@@ -141,22 +148,22 @@ public fun MutableValidated<String?>.nullToBlank(): MutableValidated<String> = l
 )
 
 @JvmName("writableStringAsDoubleValidated")
-public fun MutableValidated<String>.asDouble(): MutableValidated<Double?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toDoubleOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidated<String>.asDouble(): MutableValidated<Double?> = lens(get = { it.numberTextToDouble() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsFloatValidated")
-public fun MutableValidated<String>.asFloat(): MutableValidated<Float?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toFloatOrNull() }, set = { it?.toDouble()?.commaString() ?: "" })
+public fun MutableValidated<String>.asFloat(): MutableValidated<Float?> = lens(get = { it.numberTextToFloat() }, set = { it?.toDouble()?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteValidated")
-public fun MutableValidated<String>.asByte(): MutableValidated<Byte?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableValidated<String>.asByte(): MutableValidated<Byte?> = lens(get = { it.numberText().toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsShortValidated")
-public fun MutableValidated<String>.asShort(): MutableValidated<Short?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableValidated<String>.asShort(): MutableValidated<Short?> = lens(get = { it.numberText().toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsIntValidated")
-public fun MutableValidated<String>.asInt(): MutableValidated<Int?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toIntOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidated<String>.asInt(): MutableValidated<Int?> = lens(get = { it.numberText().toIntOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsLongValidated")
-public fun MutableValidated<String>.asLong(): MutableValidated<Long?> = lens(get = { it.filter { it.isDigit() || it == '.' }.toLongOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidated<String>.asLong(): MutableValidated<Long?> = lens(get = { it.numberText().toLongOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteHexValidated")
 public fun MutableValidated<String>.asByteHex(): MutableValidated<Byte?> = lens(get = { it.toByteOrNull(16) }, set = { it?.toString(16) ?: "" })
@@ -186,22 +193,22 @@ public fun MutableValidated<String>.asULongHex(): MutableValidated<ULong?> = len
 public fun MutableValidated<Int?>.asDouble(): MutableValidated<Double?> = lens(get = { it?.toDouble() }, set = { it?.toInt() })
 
 @JvmName("writableStringAsDoubleValidatedValue")
-public fun MutableValidatedValue<String>.asDouble(): MutableValidatedValue<Double?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toDoubleOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asDouble(): MutableValidatedValue<Double?> = lens(get = { it.numberTextToDouble() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsFloatValidatedValue")
-public fun MutableValidatedValue<String>.asFloat(): MutableValidatedValue<Float?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toFloatOrNull() }, set = { it?.toDouble()?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asFloat(): MutableValidatedValue<Float?> = lens(get = { it.numberTextToFloat() }, set = { it?.toDouble()?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteValidatedValue")
-public fun MutableValidatedValue<String>.asByte(): MutableValidatedValue<Byte?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asByte(): MutableValidatedValue<Byte?> = lens(get = { it.numberText().toByteOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsShortValidatedValue")
-public fun MutableValidatedValue<String>.asShort(): MutableValidatedValue<Short?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asShort(): MutableValidatedValue<Short?> = lens(get = { it.numberText().toShortOrNull() }, set = { it?.toInt()?.commaString() ?: "" })
 
 @JvmName("writableStringAsIntValidatedValue")
-public fun MutableValidatedValue<String>.asInt(): MutableValidatedValue<Int?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toIntOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asInt(): MutableValidatedValue<Int?> = lens(get = { it.numberText().toIntOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsLongValidatedValue")
-public fun MutableValidatedValue<String>.asLong(): MutableValidatedValue<Long?> = lens(get = { it.filter { it.isDigit() || it == '-' || it == '.'}.toLongOrNull() }, set = { it?.commaString() ?: "" })
+public fun MutableValidatedValue<String>.asLong(): MutableValidatedValue<Long?> = lens(get = { it.numberText().toLongOrNull() }, set = { it?.commaString() ?: "" })
 
 @JvmName("writableStringAsByteHexValidatedValue")
 public fun MutableValidatedValue<String>.asByteHex(): MutableValidatedValue<Byte?> = lens(get = { it.toByteOrNull(16) }, set = { it?.toString(16) ?: "" })
