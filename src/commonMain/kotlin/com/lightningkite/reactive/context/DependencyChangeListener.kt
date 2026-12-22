@@ -96,21 +96,18 @@ public suspend fun <T> ReactiveValue<T>.await(): T {
 
 public suspend fun <T> Reactive<T>.await(): T {
     return currentCoroutineContext()[DependencyChangeListener.Key]?.let {
-        var cont: Continuation<T>? = null
+        var cont: CancellableContinuation<T>? = null
+        // Null when the run that waited here was cancelled for a newer one. The newer one waits without a listener of
+        // its own, so it is run again instead. Taken before resuming, as the run may change this very value.
+        fun takeWaiting() = cont?.takeIf { it.isActive }.also { cont = null }
         if (it.existingDependency(this) == null) {
             it.registerDependency(this, addListener {
                 state.handle(
                     success = { r ->
-                        cont?.let { c ->
-                            c.resume(r)
-                            cont = null
-                        } ?: it.onDependencyChange()
+                        takeWaiting()?.resume(r) ?: it.onDependencyChange()
                     },
                     exception = { r ->
-                        cont?.let { c ->
-                            c.resumeWithException(r)
-                            cont = null
-                        } ?: it.onDependencyChange()
+                        takeWaiting()?.resumeWithException(r) ?: it.onDependencyChange()
                     },
                     notReady = {
                         if(cont == null) it.onDependencyNotReady()
