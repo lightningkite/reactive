@@ -1,6 +1,8 @@
 package com.lightningkite.reactive
 
 import com.lightningkite.reactive.context.invoke
+import com.lightningkite.reactive.context.exception
+import com.lightningkite.reactive.context.reactive
 import com.lightningkite.reactive.context.reactiveSuspending
 import com.lightningkite.reactive.context.state
 import com.lightningkite.reactive.core.LateInitSignal
@@ -136,6 +138,46 @@ class OverlapTests {
             }
             wait.value = false
             slow.value = 5
+            assertEquals(listOf(false, true), seen)
+        }
+    }
+
+    @Test fun aValueWhoseErrorIsReadFirstRerunsASuspendingContext() = runTest {
+        val source = Signal(1)
+        val seen = mutableListOf<Int>()
+        testContext {
+            reactiveSuspending { if (source.exception() == null) seen += source() }
+            source.value = 2
+            assertEquals(listOf(1, 2), seen)
+        }
+    }
+
+    @Test fun aValueLookedAtInTwoWaysRerunsASuspendingContext() = runTest {
+        val source = Signal(1)
+        val seen = mutableListOf<Boolean>()
+        testContext {
+            reactiveSuspending { seen += source.state { it.raw > 10 } or source.state { it.raw % 2 == 0 } }
+            source.value = 2
+            assertEquals(listOf(false, true), seen)
+        }
+    }
+
+    @Test fun aValueWhoseErrorIsReadFirstRerunsAContext() = runTest {
+        val source = Signal(1)
+        val seen = mutableListOf<Int>()
+        testContext {
+            reactive { if (source.state { it.exception } == null) seen += source() }
+            source.value = 2
+            assertEquals(listOf(1, 2), seen)
+        }
+    }
+
+    @Test fun aValueLookedAtInTwoWaysRerunsAContext() = runTest {
+        val source = Signal(1)
+        val seen = mutableListOf<Boolean>()
+        testContext {
+            reactive { seen += source.state { it.raw > 10 } or source.state { it.raw % 2 == 0 } }
+            source.value = 2
             assertEquals(listOf(false, true), seen)
         }
     }

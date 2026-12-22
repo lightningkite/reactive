@@ -44,8 +44,10 @@ public suspend fun <T, V> Reactive<T>.state(get: (ReactiveState<T>) -> V): V {
     return currentCoroutineContext()[DependencyChangeListener.Key]?.let {
         // and the value is ready to go, just add the listener and proceed with the value.
         var last = state.let(get)
-        if(it.existingDependency(this) == null) {
-            it.registerDependency(this, addListener {
+        // This listener only notices what [get] returns, so other reads of the same source need their own.
+        val key = this to get
+        if(it.existingDependency(key) == null) {
+            it.registerDependency(key, addListener {
                 val newVal = state.let(get)
                 if (last != newVal) {
                     last = newVal

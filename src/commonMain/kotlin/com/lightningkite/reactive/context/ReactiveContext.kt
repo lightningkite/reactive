@@ -481,8 +481,10 @@ public class TypedReactiveContext<T>(
      */
     public fun <R, V> Reactive<R>.state(get: (ReactiveState<R>) -> V): V {
         var current: V = state.let(get)
-        if (existingDependency(this) == null) {
-            registerDependency(this, addListener {
+        // This listener only notices what [get] returns, so other reads of the same source need their own.
+        val key = this to get
+        if (existingDependency(key) == null) {
+            registerDependency(key, addListener {
                 state.let(get)
                     .takeUnless { it == current }
                     ?.let {
