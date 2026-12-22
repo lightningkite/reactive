@@ -790,6 +790,30 @@ class ReactivityTests {
     }
 
     @Test
+    fun asyncDistinguishesDependencyPositions() {
+        val route = Signal("a" to "b")
+        val result = remember(Dispatchers.Unconfined) {
+            val (from, to) = route()
+            async("load", from, to) { "$from to $to" }
+        }
+        val release = result.addListener { }
+        assertEquals(ReactiveState("a to b"), result.state)
+        route.value = "b" to "a"
+        assertEquals(ReactiveState("b to a"), result.state)
+        release()
+    }
+
+    @Test
+    fun asyncDistinguishesIdentityFromDependencies() {
+        val result = remember(Dispatchers.Unconfined) {
+            async("one", "two") { 1 } to async("two", "one") { 2 }
+        }
+        val release = result.addListener { }
+        assertEquals(ReactiveState(1 to 2), result.state)
+        release()
+    }
+
+    @Test
     @OptIn(ExperimentalCoroutinesApi::class)
     fun asyncCancelsStaleLaunchOnRerun() = runTest {
         // The async's own dependency is `trigger()`'s value, so changing `trigger` gives the async

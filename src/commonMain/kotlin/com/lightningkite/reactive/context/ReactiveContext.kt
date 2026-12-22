@@ -585,10 +585,7 @@ public class TypedReactiveContext<T>(
      * @throws ReactiveLoading if the calculation is not yet complete
      */
     public fun <T> async(identity: String, vararg dependencies: Any?, action: suspend () -> T): T {
-        // action::class distinguishes call sites: two different `async(...) { }` call sites compile
-        // to distinct anonymous classes, so folding it into the key stops two call sites that
-        // happen to pass identical dependencies from colliding on the same cached calculation.
-        val key = setOf(identity, *dependencies)
+        val key = listOf(identity, *dependencies)
         val calc = SuspendCalculation<T>(key)
 
         // Reuse existing calculation if already running
