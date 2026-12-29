@@ -4,6 +4,9 @@ public abstract class DependencyTracker {
     private val dependencies = ArrayList<Pair<Any, () -> Unit>>()
     private val usedDependencies = ArrayList<Any>()
 
+    /** What went back to loading since the run started, whether or not this run read it. */
+    internal val loadingAgain: HashSet<Any> = HashSet()
+
     protected val dependencyCount: Int get() = dependencies.size
 
     /**
@@ -44,6 +47,7 @@ public abstract class DependencyTracker {
 
     protected fun dependencyBlockStart() {
         usedDependencies.clear()
+        loadingAgain.clear()
     }
     protected fun dependencyBlockEnd() {
         val iter = dependencies.iterator()

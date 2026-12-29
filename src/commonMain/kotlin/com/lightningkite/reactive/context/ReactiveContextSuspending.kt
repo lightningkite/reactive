@@ -171,7 +171,6 @@ public class ReactiveContextSuspending<T>(
         job = Job()
         val run = job
 
-        loadingAgain.clear()
         dependencyBlockStart() // Begin tracking dependencies
 
         lastLoopJob = this.let { calculationContext ->

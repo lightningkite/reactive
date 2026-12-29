@@ -1,5 +1,6 @@
 package com.lightningkite.reactive
 
+import com.lightningkite.reactive.context.DependencyChangeListener
 import com.lightningkite.reactive.context.invoke
 import com.lightningkite.reactive.context.exception
 import com.lightningkite.reactive.context.reactive
@@ -18,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -125,6 +127,41 @@ class OverlapTests {
         delay(1.seconds)
         assertEquals(ReactiveState(2), result.state)
         release()
+    }
+
+    @Test fun aListenerThatDoesNotRerunHoldsWhatReloadsOnce() = runTest {
+        val source = RawReactive(ReactiveState(1))
+        // Like a button's action: it runs when pressed, not when what it read changes.
+        val button = object : DependencyChangeListener() {
+            override fun onDependencyChange() {}
+            suspend fun press() {
+                dependencyBlockStart()
+                withContext(this) { source() }
+                dependencyBlockEnd()
+            }
+        }
+        button.press()
+        repeat(100) {
+            source.state = ReactiveState.notReady
+            source.state = ReactiveState(it)
+        }
+        assertEquals(1, button.loadingAgain.size)
+        button.press()
+        assertEquals(0, button.loadingAgain.size)
+        button.cancel()
+    }
+
+    @Test fun aContextForgetsWhatReloadedForItsLaunchedReads() = runTest {
+        val source = RawReactive(ReactiveState(1))
+        val read: suspend () -> Unit = { source() }
+        testContext {
+            val context = reactive { launch { read() } }
+            repeat(100) {
+                source.state = ReactiveState.notReady
+                source.state = ReactiveState(it)
+            }
+            assertEquals(0, context.loadingAgain.size)
+        }
     }
 
     @Test fun aRunThatOnlyLooksWhetherAValueIsReadyHearsOfItAfterOneThatWaitedForIt() = runTest {
