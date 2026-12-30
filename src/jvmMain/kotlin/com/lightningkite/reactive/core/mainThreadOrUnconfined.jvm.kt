@@ -9,6 +9,7 @@ import kotlinx.coroutines.internal.isMissing
 @OptIn(InternalCoroutinesApi::class)
 internal actual val mainThreadOrUnconfined: CoroutineDispatcher
     get() {
+        pageThread?.let { return it }
         // With kotlinx-coroutines-test on the classpath, Main throws instead of reporting itself missing until setMain.
         val main = try { Dispatchers.Main.immediate } catch (_: IllegalStateException) { return Dispatchers.Unconfined }
         return if (main.isMissing()) Dispatchers.Unconfined else main

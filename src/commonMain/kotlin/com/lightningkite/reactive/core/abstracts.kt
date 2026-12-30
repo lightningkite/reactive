@@ -22,7 +22,8 @@ import kotlin.coroutines.cancellation.CancellationException
  * }
  * ```
  */
-public abstract class BaseListenable : Listenable {
+@OptIn(InternalReactiveApi::class)
+public abstract class BaseListenable : PageBound(), Listenable {
     /**
      * Called when the first listener is added.
      * Override to start calculations, resource usage, or subscriptions.
@@ -44,6 +45,7 @@ public abstract class BaseListenable : Listenable {
     public val listenerCount: Int get() = listeners.size
 
     override fun addListener(listener: () -> Unit): Release {
+        checkPage()
         if (listeners.isEmpty()) activate()
         listeners.add(listener)
         return {
@@ -56,6 +58,7 @@ public abstract class BaseListenable : Listenable {
     }
 
     protected fun invokeAllListeners() {
+        checkPage()
         listeners.toList().forEach {
             try {
                 it()
@@ -78,7 +81,12 @@ public abstract class BaseListenable : Listenable {
  */
 public abstract class BaseReactive<T>(start: ReactiveState<T> = ReactiveState.notReady) : Reactive<T>, BaseListenable() {
     override var state: ReactiveState<T> = start
+        get() {
+            checkPage()
+            return field
+        }
         protected set(value) {
+            checkPage()
             if (field.raw !== value.raw && field != value) {
                 field = value
                 invokeAllListeners()
@@ -97,7 +105,12 @@ public abstract class BaseReactive<T>(start: ReactiveState<T> = ReactiveState.no
  */
 public abstract class BaseReactiveValue<T>(start: T) : ReactiveValue<T>, BaseListenable() {
     override var value: T = start
+        get() {
+            checkPage()
+            return field
+        }
         set(value) {
+            checkPage()
             @Suppress("SuspiciousEqualsCombination")
             if (field !== value && field != value) {
                 field = value

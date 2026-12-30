@@ -9,8 +9,12 @@ public class ReactiveMutableMap<K, V>(private val map: HashMap<K, V>): MutableMa
     public constructor() : this(HashMap())
 
     override var value: Map<K, V>
-        get() = map
+        get() {
+            checkPage()
+            return map
+        }
         set(value) {
+            checkPage()
             if (value != map) {
                 map.clear()
                 map.putAll(value)

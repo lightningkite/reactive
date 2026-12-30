@@ -11,8 +11,12 @@ public class ReactiveMutableList<T>(private val list: ArrayList<T>): MutableList
     public constructor(vararg startingItems: T) : this(ArrayList(startingItems.asList()))
 
     override var value: List<T>
-        get() = list
+        get() {
+            checkPage()
+            return list
+        }
         set(value) {
+            checkPage()
             list.clear()
             addAll(value)
         }

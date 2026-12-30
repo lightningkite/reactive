@@ -12,8 +12,12 @@ public class ReactiveMutableSet<T>(private val hashSet: LinkedHashSet<T>): Mutab
     public constructor(vararg startingItems: T) : this(LinkedHashSet(startingItems.toList()))
 
     override var value: Set<T>
-        get() = hashSet
+        get() {
+            checkPage()
+            return hashSet
+        }
         set(value) {
+            checkPage()
             if (hashSet != value) {
                 hashSet.clear()
                 addAll(value)
